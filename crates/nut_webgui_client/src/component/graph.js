@@ -31,9 +31,12 @@ import {
  * @property {AlignDirection | undefined} align
  */
 
-const PRIMARY_BUTTON_BITFLAG = 1;
-const AUXILIARY_BUTTON_BITFLAG = 4;
+const BUTTON_PRIMARY = 1;
+const BUTTON_AUXILIARY = 4;
 const GRAB_STATE = "grabbing";
+
+/** @type {RankDirection[]} */
+const RANKDIR_CYCLE_ORDER = ["TB", "RL", "BT", "LR"];
 
 /** @typedef {0 | 1 | 2 | 3} PositionType */
 
@@ -357,16 +360,54 @@ class Graph extends HTMLElement {
       attributes: true,
     });
 
+    this.addEventListener("keydown", (e) => {
+      switch (e.key) {
+        case "+":
+          this.#scale(this.#state.scale + 0.1);
+          break;
+        case "-":
+          const scale = Math.max(this.#state.scale - 0.1, 0.1);
+          this.#scale(scale);
+          break;
+        case "0":
+        case "r":
+        case "R":
+          this.#transform(0, 0, 1);
+          break;
+        case "H":
+        case "h":
+        case "ArrowLeft":
+          this.#move(-50 * this.#state.scale, 0);
+          break;
+        case "L":
+        case "l":
+        case "ArrowRight":
+          this.#move(50 * this.#state.scale, 0);
+          break;
+        case "K":
+        case "k":
+        case "ArrowUp":
+          this.#move(0, -50 * this.#state.scale);
+          break;
+        case "J":
+        case "j":
+        case "ArrowDown":
+          this.#move(0, 50 * this.#state.scale);
+          break;
+        case "V":
+        case "v":
+          this.#cycle_rank_direction();
+          break;
+        default:
+          break;
+      }
+    });
+
     this.addEventListener(
       "pointermove",
       (e) => {
         if (this.#internals.states.has(GRAB_STATE)) {
-          const cmp_flag =
-            e.pointerType === "mouse"
-              ? AUXILIARY_BUTTON_BITFLAG
-              : PRIMARY_BUTTON_BITFLAG;
-
-          if (e.buttons === cmp_flag && this.#pointer_state !== undefined) {
+          if (this.#pointer_state !== undefined) {
             const delta_x = this.#pointer_state.x - e.screenX;
             const delta_y = this.#pointer_state.y - e.screenY;
             const { x, y } = this.#state.position;
@@ -384,13 +425,15 @@ class Graph extends HTMLElement {
       "pointerdown",
       (e) => {
         if (
-          e.pointerType !== "mouse" ||
-          (e.pointerType === "mouse" && e.buttons === AUXILIARY_BUTTON_BITFLAG)
+          e.pointerType === "touch" ||
+          e.buttons === BUTTON_AUXILIARY ||
+          (e.buttons === BUTTON_PRIMARY && e.altKey)
         ) {
+          e.preventDefault();
           this.#internals.states.add(GRAB_STATE);
         }
       },
-      { signal: this.#abort_controller.signal, passive: true },
+      { signal: this.#abort_controller.signal, passive: false },
     );
 
     const cancel_action = () => {
@@ -414,12 +457,11 @@ class Graph extends HTMLElement {
     this.addEventListener(
       "wheel",
       (e) => {
-        const pivot = { x: this.clientWidth / 2, y: this.clientHeight / 2 };
         const scale = Math.max(
           this.#state.scale - Math.sign(e.deltaY) * 0.1,
           0.1,
         );
-        this.#scale(scale, pivot);
+        this.#scale(scale);
       },
       { signal: this.#abort_controller.signal, passive: true },
     );
@@ -629,6 +671,16 @@ class Graph extends HTMLElement {
 
   #lazy_render = into_debounced_fn(() => this.#render(), { duration: 33 });
 
+  #cycle_rank_direction() {
+    const current = this.#state.rankdir;
+    const order = RANKDIR_CYCLE_ORDER.findIndex((e) => e === current);
+    const next = (order + 1) % RANKDIR_CYCLE_ORDER.length;
+
+    this.#transform(0, 0, this.#state.scale);
+    this.setAttribute("rankdir", RANKDIR_CYCLE_ORDER[next]);
+    this.#lazy_render();
+  }
+
   /**
    * @param {ResizeObserverEntry[]} entries
    */
@@ -669,15 +721,31 @@ class Graph extends HTMLElement {
   }
 
   /**
+   * @param {number} x
+   * @param {number} y
+   */
+  #move(x, y) {
+    this.#transform(
+      this.#state.position.x + x,
+      this.#state.position.y + y,
+      this.#state.scale,
+    );
+  }
+
+  /**
    * @param {number} value
-   * @param {Vector2} screen_pivot
+   * @param {Vector2} [screen_pivot]
    */
   #scale(value, screen_pivot) {
+    const { x: screen_pivot_x, y: screen_pivot_y } = screen_pivot ?? {
+      x: this.clientWidth / 2,
+      y: this.clientHeight / 2,
+    };
     const { scale, position } = this.#state;
-    const pivot_x = (position.x + screen_pivot.x) / scale;
-    const pivot_y = (position.y + screen_pivot.y) / scale;
-    const target_x = pivot_x * value - screen_pivot.x;
-    const target_y = pivot_y * value - screen_pivot.y;
+    const pivot_x = (position.x + screen_pivot_x) / scale;
+    const pivot_y = (position.y + screen_pivot_y) / scale;
+    const target_x = pivot_x * value - screen_pivot_x;
+    const target_y = pivot_y * value - screen_pivot_y;
 
     this.#transform(target_x, target_y, value);
   }

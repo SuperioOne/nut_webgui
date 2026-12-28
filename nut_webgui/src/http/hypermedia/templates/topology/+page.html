@@ -81,25 +81,112 @@
     <div class="backdrop-blur-sm bg-base-300/60 p-2 tab-content">
       <table class="table table-xs">
         <tr>
+          <th></th>
+          <th>Primary</th>
+          <th>Secondary</th>
+        </tr>
+        <tr>
           <td class="flex flex-row gap-1 items-center">
             <span>{%- call icons::get_svg("move", 16) -%}{%- endcall -%}</span>
             <span>Pan</span>
           </td>
-          <td>Mouse middle button</td>
+          <td>
+            <kbd class="kbd kbd-xs">Alt</kbd>
+            + Mouse Left
+          </td>
+          <td>
+            Mouse Middle
+          </td>
         </tr>
         <tr>
           <td class="flex flex-row gap-1 items-center">
             <span>{%- call icons::get_svg("zoom-in", 16) -%}{%- endcall -%}</span>
             <span>Zoom-In</span>
           </td>
-          <td>Mouse wheel up</td>
+          <td>
+            <kbd class="kbd kbd-xs">+</kbd>
+          </td>
+          <td>Mouse Wheel Up</td>
         </tr>
         <tr>
           <td class="flex flex-row gap-1 items-center">
             <span>{%- call icons::get_svg("zoom-out", 16) -%}{%- endcall -%}</span>
             <span>Zoom-Out</span>
           </td>
-          <td>Mouse wheel down</td>
+          <td>
+            <kbd class="kbd kbd-xs">-</kbd>
+          </td>
+          <td>Mouse Wheel Down</td>
+        </tr>
+        <tr>
+          <td class="flex flex-row gap-1 items-center">
+            <span>{%- call icons::get_svg("chevron-left", 16) -%}{%- endcall -%}</span>
+            <span>Move Left</span>
+          </td>
+          <td>
+            <kbd class="kbd kbd-xs">◀︎</kbd>
+          </td>
+          <td>
+            <kbd class="kbd kbd-xs">H</kbd>
+          </td>
+        </tr>
+        <tr>
+          <td class="flex flex-row gap-1 items-center">
+            <span>{%- call icons::get_svg("chevron-right", 16) -%}{%- endcall -%}</span>
+            <span>Move Right</span>
+          </td>
+          <td>
+            <kbd class="kbd kbd-xs">▶︎</kbd>
+          </td>
+          <td>
+            <kbd class="kbd kbd-xs">L</kbd>
+          </td>
+        </tr>
+        <tr>
+          <td class="flex flex-row gap-1 items-center">
+            <span>{%- call icons::get_svg("chevron-up", 16) -%}{%- endcall -%}</span>
+            <span>Move Up</span>
+          </td>
+          <td>
+            <kbd class="kbd kbd-xs">▲</kbd>
+          </td>
+          <td>
+            <kbd class="kbd kbd-xs">K</kbd>
+          </td>
+        </tr>
+        <tr>
+          <td class="flex flex-row gap-1 items-center">
+            <span>{%- call icons::get_svg("chevron-down", 16) -%}{%- endcall -%}</span>
+            <span>Move Down</span>
+          </td>
+          <td>
+            <kbd class="kbd kbd-xs">▼</kbd>
+          </td>
+          <td>
+            <kbd class="kbd kbd-xs">J</kbd>
+          </td>
+        </tr>
+        <tr>
+          <td class="flex flex-row gap-1 items-center">
+            <span>{%- call icons::get_svg("rotate-cw", 16) -%}{%- endcall -%}</span>
+            <span>Cycle Direction</span>
+          </td>
+          <td>
+            <kbd class="kbd kbd-xs">V</kbd>
+          </td>
+          <td></td>
+        </tr>
+        <tr>
+          <td class="flex flex-row gap-1 items-center">
+            <span>{%- call icons::get_svg("x", 16) -%}{%- endcall -%}</span>
+            <span>Reset</span>
+          </td>
+          <td>
+            <kbd class="kbd kbd-xs">R</kbd>
+          </td>
+          <td>
+            <kbd class="kbd kbd-xs">0</kbd>
+          </td>
         </tr>
       </table>
     </div>
@@ -186,6 +273,7 @@
   </div>
 
   <nut-graph
+    autofocus
     id="topology_graph"
     tabindex="0"
     class="block grab-zone h-full object-none touch-none w-full"
