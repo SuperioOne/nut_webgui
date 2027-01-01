@@ -130,11 +130,7 @@ async function bundle_css(src, dest, minify) {
   const plugins = [tailwind];
 
   if (minify) {
-    plugins.push(
-      cssnano({
-        preset: "default",
-      }),
-    );
+    plugins.push(cssnano());
   }
 
   const result = await postcss(plugins).process(css, { from: src, to: dest });
