@@ -1,3 +1,4 @@
+import "d3-transition";
 import { getAttributeNumeric, link_host_styles } from "../util.js";
 import {
   arc as d3_arc,

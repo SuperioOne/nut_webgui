@@ -27,6 +27,7 @@
   "dependencies": {
     "@dagrejs/dagre": "1.1.8",
     "d3": "7.9.2",
+    "d3-transition": "3.0.2",
     "htmx.org": "4.0.2"
   }
 }
