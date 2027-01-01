@@ -19,12 +19,14 @@ use axum::{
 };
 use std::{sync::Arc, time::Duration};
 use tokio::net::TcpListener;
+use tokio_util::sync::CancellationToken;
 use tower::{Layer, ServiceBuilder};
 use tower_http::{
   compression::CompressionLayer, cors::CorsLayer, limit::RequestBodyLimitLayer,
   normalize_path::NormalizePathLayer, set_header::SetResponseHeaderLayer, timeout::TimeoutLayer,
   trace::TraceLayer, validate_request::ValidateRequestHeaderLayer,
 };
+use tracing::{info, warn};
 
 pub mod event_api;
 pub mod hypermedia;
@@ -37,6 +39,7 @@ pub struct HttpServer {
 }
 
 impl HttpServer {
+  #[inline]
   pub const fn new(server_state: Arc<ServerState>) -> Self {
     Self { server_state }
   }
@@ -53,7 +56,7 @@ impl HttpServer {
 
     let middleware = ServiceBuilder::new()
       .layer(TraceLayer::new_for_http())
-      .layer(RequestBodyLimitLayer::new(10240)) // 10 MiB request payload limit
+      .layer(RequestBodyLimitLayer::new(1024 * 1024 * 5)) // 5 MiB request payload limit
       .layer(SetResponseHeaderLayer::if_not_present(
         header::CACHE_CONTROL,
         HeaderValue::from_static("no-cache, max-age=0, no-store"),
@@ -93,10 +96,25 @@ impl HttpServer {
     };
 
     let app = NormalizePathLayer::trim_trailing_slash().layer(router);
+    let cancellation = CancellationToken::new();
+    let shared_signal = cancellation.clone();
+    let server_handle = tokio::spawn(
+      axum::serve(listener, app.into_make_service())
+        .with_graceful_shutdown(async move { shared_signal.cancelled().await })
+        .into_future(),
+    );
 
-    axum::serve(listener, app.into_make_service())
-      .with_graceful_shutdown(close_signal)
-      .await
+    close_signal.await;
+    cancellation.cancel();
+    info!("close signal received by HTTP server, starting graceful shutdown");
+
+    match tokio::time::timeout(Duration::from_secs(10), server_handle).await {
+      Ok(Ok(res)) => res,
+      _ => {
+        warn!(message = "graceful shutdown has timeout, closing connections by force",);
+        Ok(())
+      }
+    }
   }
 }
 
@@ -219,9 +237,18 @@ fn create_hypermedia_routes(server_state: Arc<ServerState>) -> Router<Arc<Server
 
   let hypermedia_api = Router::new()
     .route("/", get(hypermedia::route::home::get))
+    .route("/sse", get(hypermedia::route::home::event::handler))
     .route("/topology", get(hypermedia::route::topology::get))
     .route("/connection", get(hypermedia::route::connection::get))
     .route("/system", get(hypermedia::route::system::get))
+    .route(
+      "/connection/sse",
+      get(hypermedia::route::connection::event::handler),
+    )
+    .route(
+      "/ups/{namespace}/{ups_name}/sse",
+      get(hypermedia::route::ups::event::handler),
+    )
     .route(
       "/ups/{namespace}/{ups_name}",
       get(hypermedia::route::ups::get),

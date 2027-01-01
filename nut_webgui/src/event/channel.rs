@@ -1,11 +1,11 @@
-use super::SystemEvent;
-use super::batch::EventBatch;
+use super::{EventDetail, SystemEvent, batch::EventBatch};
+use crate::state::UpsdNamespace;
 use std::sync::Arc;
 use tokio::sync::broadcast::{Receiver, Sender, channel};
 
 #[derive(Clone)]
 pub struct EventChannel {
-  sender: Sender<Arc<SystemEvent>>,
+  sender: Sender<SystemEvent>,
 }
 
 impl EventChannel {
@@ -14,12 +14,20 @@ impl EventChannel {
     Self { sender }
   }
 
-  pub fn subscribe(&self) -> Receiver<Arc<SystemEvent>> {
+  #[inline]
+  pub fn subscribe(&self) -> Receiver<SystemEvent> {
     self.sender.subscribe()
   }
 
-  pub fn send(&self, event: SystemEvent) -> Result<(), ChannelSendError> {
-    let event = Arc::new(event);
+  pub fn send(
+    &self,
+    namespace: UpsdNamespace,
+    detail: EventDetail,
+  ) -> Result<(), ChannelSendError> {
+    let event = SystemEvent {
+      namespace,
+      detail: Arc::new(detail),
+    };
     match self.sender.send(event) {
       Ok(_) => Ok(()),
       Err(_) => Err(ChannelSendError),

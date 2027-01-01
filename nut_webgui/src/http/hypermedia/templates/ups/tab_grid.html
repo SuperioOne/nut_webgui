@@ -5,7 +5,7 @@
   hx-get="{{base_path}}/ups/{{namespace | urlencode_strict}}/{{device.name | urlencode_strict}}?tab=grid&section={{UpsPageSection::TabContent}}"
   hx-indicator="#indicator"
   hx-swap="innerMorph"
-  hx-trigger="every {{upsd_config.poll_freq}}s"
+  hx-trigger="data_update from:body"
   hx-target="#tab-content"
 >
   {%- if device.variables.is_empty() -%}

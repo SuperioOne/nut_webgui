@@ -3,7 +3,7 @@
 
 <div class="content-card flex flex-col gap-4"
   hx-get="{{base_path}}/ups/{{namespace | urlencode_strict}}/{{device.name | urlencode_strict}}/?tab=clients&section={{UpsPageSection::TabContent}}"
-  hx-trigger="every {{upsd_config.poll_freq}}s"
+  hx-trigger="client_update from:body"
   hx-swap="innerMorph"
   hx-indicator="#indicator"
   hx-target="#tab-content"

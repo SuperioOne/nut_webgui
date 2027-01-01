@@ -16,15 +16,8 @@ use serde::Deserialize;
 use std::{collections::BTreeMap, sync::Arc};
 use upsmc::UpsName;
 
-mod filters {
-  use crate::http::hypermedia::util::normalize_id;
-  use std::borrow::Cow;
-
-  #[askama::filter_fn]
-  pub fn id_filter<'a>(value: &'a str, _: &dyn askama::Values) -> askama::Result<Cow<'a, str>> {
-    Ok(normalize_id(value))
-  }
-}
+pub mod event;
+mod filters;
 
 create_named_enum!(
     #[derive(Debug, Copy, Clone, Eq, PartialEq)]

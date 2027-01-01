@@ -1,6 +1,7 @@
 use crate::{
   auth::user_store::UserStore,
   config::{ServerConfig, UpsdConfig},
+  event::channel::EventChannel,
   http::event_api::message_broadcast::MessageBroadcast,
 };
 use chrono::{DateTime, Utc};
@@ -33,8 +34,11 @@ pub struct ServerState {
   /// Optional user store for authentication.
   pub auth_user_store: Option<Arc<UserStore>>,
 
-  /// Shared message-broker for WebSocket connections.
+  /// Shared serialized message broadcast for WebSocket connections.
   pub message_broadcast: MessageBroadcast,
+
+  /// Non-serialized event channel
+  pub event_channel: EventChannel,
 
   /// OpenMetric registry for exporters.
   pub openmetrics: prometheus_client::registry::Registry,

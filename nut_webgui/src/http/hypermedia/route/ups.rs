@@ -26,6 +26,7 @@ use std::{
 use tokio::sync::RwLockReadGuard;
 use upsmc::{UpsName, Value, VarName};
 
+pub mod event;
 pub mod fsd;
 pub mod instcmd;
 pub mod rw;

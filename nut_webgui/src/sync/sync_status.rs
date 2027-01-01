@@ -1,6 +1,6 @@
 use crate::{
   background_service::BackgroundService,
-  event::{DeviceStatusChange, SystemEvent, batch::EventBatch, channel::EventChannel},
+  event::{DeviceStatusChange, EventDetail, batch::EventBatch, channel::EventChannel},
   state::{ClientInfo, UpsdState},
   sync::reverse_dns::lookup_ip,
 };
@@ -194,10 +194,10 @@ impl StatusSyncTask {
     if !changes.is_empty() {
       _ = self
         .event_channel
-        .send(SystemEvent::DeviceStatusChange {
-          changes,
-          namespace: self.state.namespace.clone(),
-        })
+        .send(
+          self.state.namespace.clone(),
+          EventDetail::DeviceStatusChange { changes },
+        )
         .inspect_err(|err| {
           warn!(
             message = "cannot write new system events to channel",

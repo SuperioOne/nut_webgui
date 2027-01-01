@@ -16,6 +16,8 @@ use axum::{
 use serde::Deserialize;
 use std::sync::Arc;
 
+pub mod event;
+
 create_named_enum!(
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     named_enum ConnectionPageSection {

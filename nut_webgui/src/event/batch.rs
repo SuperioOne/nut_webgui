@@ -1,5 +1,5 @@
 use super::{
-  DeviceClientInfo, DeviceStatusChange, SystemEvent,
+  DeviceClientInfo, DeviceStatusChange, EventDetail,
   channel::{ChannelSendError, EventChannel},
 };
 use crate::state::{ConnectionStatus, UpsdNamespace};
@@ -78,52 +78,62 @@ impl EventBatch {
 
   pub fn send(self, channel: &EventChannel) -> Result<(), ChannelSendError> {
     if !self.new.is_empty() {
-      channel.send(SystemEvent::DeviceAddition {
-        devices: self.new,
-        namespace: self.namespace.clone(),
-      })?;
+      channel.send(
+        self.namespace.clone(),
+        EventDetail::DeviceAddition { devices: self.new },
+      )?;
     }
 
     if !self.removed.is_empty() {
-      channel.send(SystemEvent::DeviceRemoval {
-        devices: self.removed,
-        namespace: self.namespace.clone(),
-      })?;
+      channel.send(
+        self.namespace.clone(),
+        EventDetail::DeviceRemoval {
+          devices: self.removed,
+        },
+      )?;
     }
 
     if !self.updated.is_empty() {
-      channel.send(SystemEvent::DeviceUpdate {
-        devices: self.updated,
-        namespace: self.namespace.clone(),
-      })?;
+      channel.send(
+        self.namespace.clone(),
+        EventDetail::DeviceUpdate {
+          devices: self.updated,
+        },
+      )?;
     }
 
     if !self.status_changes.is_empty() {
-      channel.send(SystemEvent::DeviceStatusChange {
-        changes: self.status_changes,
-        namespace: self.namespace.clone(),
-      })?;
+      channel.send(
+        self.namespace.clone(),
+        EventDetail::DeviceStatusChange {
+          changes: self.status_changes,
+        },
+      )?;
     }
 
     if !self.disconnections.is_empty() {
-      channel.send(SystemEvent::ClientDisconnection {
-        devices: self.disconnections,
-        namespace: self.namespace.clone(),
-      })?;
+      channel.send(
+        self.namespace.clone(),
+        EventDetail::ClientDisconnection {
+          devices: self.disconnections,
+        },
+      )?;
     }
 
     if !self.connections.is_empty() {
-      channel.send(SystemEvent::ClientConnection {
-        devices: self.connections,
-        namespace: self.namespace.clone(),
-      })?;
+      channel.send(
+        self.namespace.clone(),
+        EventDetail::ClientConnection {
+          devices: self.connections,
+        },
+      )?;
     }
 
     if let Some(status) = self.upsd_status {
-      channel.send(SystemEvent::DaemonStatusUpdate {
-        status,
-        namespace: self.namespace.clone(),
-      })?;
+      channel.send(
+        self.namespace.clone(),
+        EventDetail::DaemonStatusUpdate { status },
+      )?;
     }
 
     Ok(())

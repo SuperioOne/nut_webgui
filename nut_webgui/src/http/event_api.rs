@@ -13,7 +13,7 @@ use axum::{
   response::Response,
 };
 use futures::{
-  SinkExt, StreamExt,
+  SinkExt, StreamExt as _,
   stream::{SplitSink, SplitStream},
 };
 use std::sync::Arc;
@@ -28,7 +28,6 @@ use tracing::warn;
 mod error;
 mod handshake;
 mod message;
-
 pub mod message_broadcast;
 
 pub async fn wss_handler(ws: WebSocketUpgrade, State(state): State<Arc<ServerState>>) -> Response {

@@ -29,10 +29,20 @@
 {%- block content -%}
   {%- let base_path = askama::get_value::<crate::config::uri_path::UriPath>("HTTP_SERVER__BASE_PATH")? -%}
 
+  <div
+    id="sse-event-hub"
+    class="hidden"
+    hx-sse:connect="{{base_path}}/ups/{{namespace | urlencode_strict}}/{{device.name | urlencode_strict}}/sse"
+    hx-swap="none"
+    hx-trigger="load once"
+  >
+  </div>
   <div class="flex flex-col gap-6">
     <div class="content-card flex flex-row flex-wrap gap-2 justify-between">
       <div class="basis-full md:basis-auto md:text-start text-center">
-        <h1 class="font-bold leading-8 text-primary text-xl">{{device.name}}<span class="font-light opacity-70">@{{namespace}}</span></h1>
+        <h1 class="font-bold leading-8 text-primary text-xl">
+          {{device.name}}<span class="font-light opacity-70">@{{namespace}}</span>
+        </h1>
         {%- if let Some(mfr) = device.variables.get(upsmc::VarName::UPS_MFR) -%}
           <p class="font-light leading-6 text-secondary">{{mfr}}</p>
         {%- endif -%}
@@ -50,7 +60,7 @@
             hx-get="{{base_path}}/ups/{{namespace | urlencode_strict}}/{{device.name | urlencode_strict}}?section={{UpsPageSection::Status}}"
             hx-indicator="#indicator"
             hx-swap="innerMorph"
-            hx-trigger="every {{upsd_config.poll_interval}}s"
+            hx-trigger="data_update from:body throttle:1s, status_update from:body throttle:1s"
           >
             {%- block ups_status -%}
               {%- match device.get_beeper_status() -%}

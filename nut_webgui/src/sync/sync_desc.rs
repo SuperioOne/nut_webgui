@@ -1,6 +1,6 @@
 use crate::{
   background_service::BackgroundService,
-  event::{SystemEvent, channel::EventChannel},
+  event::{EventDetail, channel::EventChannel},
   state::ServerState,
 };
 use futures::future::join_all;
@@ -52,11 +52,13 @@ impl BackgroundService for DescriptionSyncService {
       'MAIN: loop {
         select! {
             event = events.recv() => {
-              match event.as_deref() {
-                Ok(SystemEvent::DeviceAddition { devices, namespace }) => {
-                  task.next(devices, namespace).await;
+              match event {
+                Ok(event) => {
+                    match event.detail.as_ref() {
+                        EventDetail::DeviceAddition { devices } => task.next(devices, &event.namespace).await,
+                        _ => continue
+                    }
                 },
-                Ok(_) => continue,
                 Err(RecvError::Closed) => break 'MAIN,
                 Err(RecvError::Lagged(lagged)) => {
                   warn!(

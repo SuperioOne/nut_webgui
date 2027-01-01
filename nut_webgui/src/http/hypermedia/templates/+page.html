@@ -57,10 +57,11 @@
       {%- let base_path = askama::get_value::<crate::config::uri_path::UriPath>("HTTP_SERVER__BASE_PATH")? -%}
       <div id="device_container">
         <div
-          hx-get="{{base_path}}/?section={{HomePageSection::DeviceList}}{%- if let Some(namespace) = active_namespace -%} &namespace={{namespace}} {%- endif -%}"
+          hx-get="{{base_path}}/?section={{HomePageSection::DeviceList}}{%- if let Some(namespace) = active_namespace && !namespace.is_empty() -%} &namespace={{namespace}} {%- endif -%}"
+          hx-sse:connect="{{base_path}}/sse{%- if let Some(namespace) = active_namespace && !namespace.is_empty() -%} ?namespace={{namespace}} {%- endif -%}"
           hx-indicator="#indicator"
           hx-swap="innerMorph"
-          hx-trigger="every 10s"
+          hx-trigger="load once, device_update from:body throttle:1s"
         >
           {%- block device_list -%}
             {%- let base_path = askama::get_value::<crate::config::uri_path::UriPath>("HTTP_SERVER__BASE_PATH")? -%}

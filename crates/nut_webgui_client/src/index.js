@@ -4,6 +4,7 @@
  */
 
 import "htmx.org";
+import "htmx.org/dist/ext/hx-sse.js";
 import "./component/attribute_control.js";
 import "./component/bitflag_input.js";
 import "./component/clipboard_button.js";

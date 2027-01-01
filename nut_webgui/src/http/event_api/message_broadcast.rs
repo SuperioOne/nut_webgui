@@ -1,11 +1,12 @@
 use super::message::NutEventMessage;
 use crate::{
   background_service::BackgroundService,
-  event::{DeviceClientInfo, DeviceStatusChange, SystemEvent, channel::EventChannel},
+  event::{DeviceClientInfo, DeviceStatusChange, EventDetail, SystemEvent, channel::EventChannel},
   state::ConnectionStatus,
 };
 use chrono::Utc;
-use std::sync::Arc;
+use core::future::Future;
+use std::{pin::Pin, sync::Arc};
 use tokio::{
   select,
   sync::broadcast::{Sender, error::RecvError},
@@ -18,17 +19,14 @@ pub type MessagePayload = Arc<[String]>;
 pub type MessageBroadcast = Sender<MessagePayload>;
 
 pub struct MessageBroadcastService {
-  event_channel: EventChannel,
-  message_broadcast: MessageBroadcast,
+  channel: EventChannel,
+  broadcast: MessageBroadcast,
 }
 
 impl MessageBroadcastService {
   #[inline]
-  pub const fn new(event_channel: EventChannel, message_broadcast: MessageBroadcast) -> Self {
-    Self {
-      event_channel,
-      message_broadcast,
-    }
+  pub const fn new(channel: EventChannel, broadcast: MessageBroadcast) -> Self {
+    Self { channel, broadcast }
   }
 }
 
@@ -37,13 +35,10 @@ struct SerializeTask {
 }
 
 impl BackgroundService for MessageBroadcastService {
-  fn run(
-    &self,
-    token: CancellationToken,
-  ) -> std::pin::Pin<Box<dyn core::future::Future<Output = ()> + Send>> {
-    let mut listener = self.event_channel.subscribe();
+  fn run(&self, token: CancellationToken) -> Pin<Box<dyn Future<Output = ()> + Send>> {
+    let mut listener = self.channel.subscribe();
     let task = SerializeTask {
-      broadcast: self.message_broadcast.clone(),
+      broadcast: self.broadcast.clone(),
     };
 
     Box::pin(async move {
@@ -73,34 +68,34 @@ impl BackgroundService for MessageBroadcastService {
 }
 
 impl SerializeTask {
-  async fn next(&self, event: Arc<SystemEvent>) {
+  async fn next(&self, event: SystemEvent) {
     if self.broadcast.receiver_count() < 1 {
       //skip whole serialization if there are no active receiver (wss socket in this case)
       return;
     }
 
     let timestamp = Utc::now().timestamp_millis();
-    let payload = match event.as_ref() {
-      SystemEvent::DeviceAddition { devices, namespace } => {
-        Self::process_device_addition(devices, namespace, timestamp)
+    let payload = match event.detail.as_ref() {
+      EventDetail::DeviceAddition { devices } => {
+        Self::process_device_addition(devices, &event.namespace, timestamp)
       }
-      SystemEvent::DeviceRemoval { devices, namespace } => {
-        Self::process_device_removal(devices, namespace, timestamp)
+      EventDetail::DeviceRemoval { devices } => {
+        Self::process_device_removal(devices, &event.namespace, timestamp)
       }
-      SystemEvent::DeviceUpdate { devices, namespace } => {
-        Self::process_device_update(devices, namespace, timestamp)
+      EventDetail::DeviceUpdate { devices } => {
+        Self::process_device_update(devices, &event.namespace, timestamp)
       }
-      SystemEvent::DeviceStatusChange { changes, namespace } => {
-        Self::process_device_status_update(changes, namespace, timestamp)
+      EventDetail::DeviceStatusChange { changes } => {
+        Self::process_device_status_update(changes, &event.namespace, timestamp)
       }
-      SystemEvent::DaemonStatusUpdate { status, namespace } => {
-        Self::process_daemon_state(*status, namespace, timestamp)
+      EventDetail::DaemonStatusUpdate { status } => {
+        Self::process_daemon_state(*status, &event.namespace, timestamp)
       }
-      SystemEvent::ClientConnection { devices, namespace } => {
-        Self::process_client_connect(devices, namespace, timestamp)
+      EventDetail::ClientConnection { devices } => {
+        Self::process_client_connect(devices, &event.namespace, timestamp)
       }
-      SystemEvent::ClientDisconnection { devices, namespace } => {
-        Self::process_client_disconnect(devices, namespace, timestamp)
+      EventDetail::ClientDisconnection { devices } => {
+        Self::process_client_disconnect(devices, &event.namespace, timestamp)
       }
     };
 

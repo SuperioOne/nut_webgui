@@ -180,6 +180,7 @@ async fn start_server(config: ServerConfig) -> Result<(), Box<dyn core::error::E
     auth_user_store,
     config,
     message_broadcast: message_broadcast.clone(),
+    event_channel: event_channel.clone(),
     shared_desc: RwLock::new(HashMap::new()),
     upsd_servers,
     openmetrics,
